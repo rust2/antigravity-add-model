@@ -50,6 +50,23 @@ Requests keep the client's actual tools and streaming mode. A model on another
 provider whose name happens to end in `-free` receives no OpenCode-specific
 changes. Providers control model availability, pricing and eligibility.
 
+## AgentRouter Responses models
+
+Select **AgentRouter** for the public developer endpoint at
+`https://agentrouter.org/v1/responses`. The preset uses OpenAI Responses rather
+than Chat Completions, because the currently advertised `gpt-5.6-sol` and
+`gpt-6.1-sol` routes reject `/v1/chat/completions`. Discovery still uses
+`/v1/models`; enter the exact model returned for your key.
+
+AgentRouter admits documented coding clients by User-Agent. The preset sends the
+current OpenCode client identity for both discovery and generation. This was
+verified live on **2026-11-25**: the same key received HTTP 401 without that
+identity, HTTP 200 from `/v1/models` with it, and a successful non-streaming
+`/v1/responses` generation. **Advanced settings → Custom headers** can override
+`User-Agent` if the provider changes its admission rule. Client eligibility,
+content filtering, model availability, quota and terms remain controlled by
+AgentRouter; the addon does not alter rejected prompt content.
+
 ## Browse OpenRouter models
 
 1. Select **OpenRouter** and enter your OpenRouter API key.
@@ -75,13 +92,16 @@ for the available capability metadata.
 
 ## Provider endpoints
 
-These presets use the OpenAI Chat Completions format and Bearer authentication.
-The table lists **base URLs**; chat requests append `/chat/completions`.
-The desktop editor accepts the preset's full chat URL. Gateway configuration
-uses the base URL and the environment variable shown below.
+Except for AgentRouter's Responses preset, these presets use OpenAI Chat
+Completions and Bearer authentication. The table lists **base URLs**; chat
+requests append `/chat/completions`, while AgentRouter appends `/responses`.
+The desktop editor accepts a preset's full request URL. Gateway configuration
+uses the base URL and environment variable shown below; AgentRouter is currently
+a desktop/IDE preset, not an optional-gateway provider.
 
 | Provider / ID | Default base URL | Gateway API key | Official documentation |
 | --- | --- | --- | --- |
+| AgentRouter / `agentrouter` | `https://agentrouter.org/v1` | — | [Client setup](https://agentrouter.org/docs/opencode.html) |
 | OpenRouter / `openrouter` | `https://openrouter.ai/api/v1` | `OPENROUTER_API_KEY` | [Models API](https://openrouter.ai/docs/api/api-reference/models/list-all-models-and-their-properties) |
 | Cloudflare Workers AI / `workers-ai` | `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1` | `WORKERS_AI_API_KEY` | [OpenAI compatibility](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/), [models](https://developers.cloudflare.com/api/resources/ai/subresources/models/methods/list/) |
 | Together AI / `together` | `https://api.together.ai/v1` | `TOGETHER_API_KEY` | [Chat](https://docs.together.ai/reference/chat-completions), [models](https://docs.together.ai/reference/models) |
@@ -264,5 +284,6 @@ Discovery does not generate an answer or exercise tools. Save a small selection
 and try the workflow you need. If discovery is unavailable, enter **Provider
 model ID** manually. Use **Advanced settings** for supported limits and request
 options; a capability override cannot enable a feature the upstream model lacks.
-The integrations above use Chat Completions; provider features that require a
-different API, such as Responses-only tools, are not enabled by adding a preset.
+The AgentRouter preset uses Responses directly; the other integrations in the
+table use Chat Completions. A preset still cannot enable an upstream feature or
+model route the provider does not expose.

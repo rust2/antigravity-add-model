@@ -97,6 +97,43 @@ describe('explicit generation test', () => {
     },
   );
 
+  it('uses AgentRouter Responses with its admitted OpenCode client identity', async () => {
+    let captured: any;
+    const url = await fixture((req, res, body) => {
+      captured = { url: req.url, body, headers: req.headers };
+      res.setHeader('Content-Type', 'application/json');
+      res.end(
+        JSON.stringify({
+          status: 'completed',
+          output: [{ type: 'message', content: [{ type: 'output_text', text: 'OK' }] }],
+          usage: { input_tokens: 8, output_tokens: 1, total_tokens: 9 },
+        }),
+      );
+    });
+    const service = manager();
+    service.saveModel({
+      name: 'models/agentrouter-probe',
+      provider: 'agentrouter',
+      apiFormat: 'responses',
+      apiUrl: `${url}/v1/responses`,
+      apiKey: 'private-key',
+      externalModelName: 'gpt-test',
+    });
+    const result = await service.testGeneration(service.store.list()[0]);
+    expect(result.success).toBe(true);
+    expect(captured.url).toBe('/v1/responses');
+    expect(captured.headers.authorization).toBe('Bearer private-key');
+    expect(captured.headers['user-agent']).toMatch(/^opencode\//);
+    expect(captured.body).toMatchObject({
+      model: 'gpt-test',
+      input: [{ type: 'message', role: 'user', content: 'Reply with OK.' }],
+      max_output_tokens: 1024,
+      stream: false,
+    });
+    expect(captured.body).not.toHaveProperty('messages');
+    expect(getDiagnostics().requests[0]).toMatchObject({ inputTokens: 8, outputTokens: 1 });
+  });
+
   it('does not retry or expose provider error bodies', async () => {
     let attempts = 0;
     const url = await fixture((_req, res) => {

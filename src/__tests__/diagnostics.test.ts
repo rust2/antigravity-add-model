@@ -64,6 +64,21 @@ describe('bounded proxy diagnostics', () => {
     expect(getDiagnostics().requests[0]).toMatchObject({ inputTokens: 60, outputTokens: 12, cachedTokens: 30 });
   });
 
+  it('reads Responses usage from complete objects and completion events', () => {
+    const request = beginDiagnosticRequest({ model: 'models/responses', provider: 'agentrouter', stream: true });
+    request.observe(
+      {
+        type: 'response.completed',
+        response: {
+          usage: { input_tokens: 40, output_tokens: 12, input_tokens_details: { cached_tokens: 20 } },
+        },
+      },
+      'responses',
+    );
+    request.finish({ outcome: 'succeeded', status: 200 });
+    expect(getDiagnostics().requests[0]).toMatchObject({ inputTokens: 40, outputTokens: 12, cachedTokens: 20 });
+  });
+
   it('reads native Gemini envelopes but leaves missing or invalid usage unknown', () => {
     const known = beginDiagnosticRequest({ model: 'models/gemini', provider: 'google', stream: false });
     known.observe(

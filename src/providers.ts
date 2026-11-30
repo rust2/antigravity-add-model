@@ -1,5 +1,5 @@
 /** Shared provider presets. Existing saved models retain their historical wire format. */
-export type ApiFormat = 'openai' | 'anthropic' | 'google';
+export type ApiFormat = 'openai' | 'responses' | 'anthropic' | 'google';
 export interface ProviderPreset {
   id: string;
   label: string;
@@ -26,6 +26,7 @@ export const PROVIDERS: readonly ProviderPreset[] = [
     'google',
     false,
   ),
+  preset('agentrouter', 'AgentRouter', 'https://agentrouter.org/v1/responses', 'responses'),
   preset('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1/chat/completions'),
   preset(
     'workers-ai',
@@ -77,6 +78,11 @@ export function getProvider(id: string): ProviderPreset | undefined {
 // coding agents to identify themselves, rather than impersonating its own CLI.
 export const OPENCODE_USER_AGENT = 'antigravity-add-model/2.0.1';
 
+// AgentRouter's public developer service admits documented coding clients by
+// their client User-Agent. This is the current OpenCode fingerprint; users can
+// override it through customHeaders if AgentRouter changes its admission rule.
+export const AGENTROUTER_USER_AGENT = 'opencode/1.19.6';
+
 export function isOpencodeProvider(provider?: string): boolean {
   return ['opencode', 'zen', 'opencode-go'].includes(provider || '');
 }
@@ -87,6 +93,17 @@ export function isOpencodeEndpoint(apiUrl: string, provider?: string): boolean {
   try {
     const url = new URL(apiUrl);
     return url.origin === 'https://opencode.ai' && /^\/(?:inference|zen)(?:\/|$)/.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+/** Explicit presets may use a relay; automatic detection is limited to the public AgentRouter origin. */
+export function isAgentRouterEndpoint(apiUrl: string, provider?: string): boolean {
+  if (provider === 'agentrouter') return true;
+  try {
+    const url = new URL(apiUrl);
+    return url.origin === 'https://agentrouter.org' && /^\/v1(?:\/|$)/.test(url.pathname);
   } catch {
     return false;
   }

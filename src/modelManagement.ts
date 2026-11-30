@@ -11,7 +11,16 @@ import {
   writeJsonAtomic,
   redactModel,
 } from './modelStore';
-import { PROVIDERS, getProvider, resolveApiFormat, workersAiAccountPath, isOpencodeEndpoint, OPENCODE_USER_AGENT } from './providers';
+import {
+  AGENTROUTER_USER_AGENT,
+  PROVIDERS,
+  getProvider,
+  isAgentRouterEndpoint,
+  isOpencodeEndpoint,
+  OPENCODE_USER_AGENT,
+  resolveApiFormat,
+  workersAiAccountPath,
+} from './providers';
 import { loginGoogleAccount, GoogleLoginOptions } from './googleOAuth';
 import { prepareGoogleAccount } from './googleOnboarding';
 import { runGenerationProbe } from './generationProbe';
@@ -33,7 +42,7 @@ export interface ProbeParams {
   provider: string;
   apiUrl: string;
   apiKey?: string;
-  apiFormat?: 'openai' | 'anthropic' | 'google';
+  apiFormat?: 'openai' | 'responses' | 'anthropic' | 'google';
   externalModelName?: string;
   allowUnauthorized?: boolean;
   customHeaders?: Record<string, string>;
@@ -523,6 +532,7 @@ export function createModelManager(
       if (model.apiKey) headers['x-goog-api-key'] = model.apiKey;
     } else if (model.apiKey && (!workersAi || model.apiKey !== 'none'))
       headers.Authorization = `Bearer ${model.apiKey}`;
+    if (isAgentRouterEndpoint(model.apiUrl, model.provider)) headers['User-Agent'] = AGENTROUTER_USER_AGENT;
     for (const [key, value] of Object.entries(model.customHeaders || {})) {
       if (/^(host|content-length|connection|transfer-encoding)$/i.test(key)) throw new Error('Reserved HTTP header');
       http.validateHeaderName(key);

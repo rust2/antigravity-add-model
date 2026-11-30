@@ -125,6 +125,34 @@ afterEach(async () => {
 });
 
 describe('model storage and compatibility', () => {
+  it('discovers AgentRouter models through /v1/models with the admitted OpenCode identity', async () => {
+    let request: { url?: string; authorization?: string; userAgent?: string } = {};
+    const url = await server((req, res) => {
+      request = {
+        url: req.url,
+        authorization: req.headers.authorization,
+        userAgent: req.headers['user-agent'],
+      };
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ data: [{ id: 'gpt-test', supported_endpoint_types: ['openai'] }] }));
+    });
+    const result = await setup().manager.discoverModels({
+      provider: 'agentrouter',
+      apiFormat: 'responses',
+      apiUrl: `${url}/v1/responses`,
+      apiKey: 'private-key',
+    });
+    expect(result.models).toEqual([expect.objectContaining({ id: 'gpt-test' })]);
+    expect(request).toMatchObject({
+      url: '/v1/models',
+      authorization: 'Bearer private-key',
+      userAgent: expect.stringMatching(/^opencode\//),
+    });
+    expect(modelListUrl('https://agentrouter.org/v1/responses', 'responses', 'agentrouter')).toBe(
+      'https://agentrouter.org/v1/models',
+    );
+  });
+
   it('creates explicit effort variants without changing existing models or exposing secrets', () => {
     const { manager } = setup();
     manager.saveModel({ ...entry, displayName: 'Reasoner', supportsThinking: true });
