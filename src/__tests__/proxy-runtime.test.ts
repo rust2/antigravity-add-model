@@ -271,6 +271,37 @@ describe('real upstream HTTP routing', () => {
     );
   });
 
+  it('routes AgentRouter through Responses and translates its SSE text stream', async () => {
+    let captured: { url?: string; headers?: http.IncomingHttpHeaders; payload?: Record<string, unknown> } = {};
+    const upstream = await serve(async (req, res) => {
+      captured = { url: req.url, headers: req.headers, payload: await body(req) };
+      res.setHeader('Content-Type', 'text/event-stream');
+      sse(res, { type: 'response.created', response: { id: 'response-1', status: 'in_progress' } });
+      sse(res, { type: 'response.output_text.delta', output_index: 0, content_index: 0, delta: 'OK' });
+      sse(res, {
+        type: 'response.completed',
+        response: { status: 'completed', usage: { input_tokens: 5, output_tokens: 1, total_tokens: 6 } },
+      });
+      res.end();
+    });
+    const configured = model(`${upstream}/v1/responses`, {
+      provider: 'agentrouter',
+      apiFormat: 'responses',
+      externalModelName: 'gpt-test',
+    });
+    const response = await fetch(await proxy([configured], true));
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('OK');
+    expect(captured.url).toBe('/v1/responses');
+    expect(captured.headers?.['user-agent']).toMatch(/^opencode\//);
+    expect(captured.payload).toMatchObject({
+      model: 'gpt-test',
+      input: [{ type: 'message', role: 'user' }],
+      stream: true,
+    });
+    expect(captured.payload).not.toHaveProperty('messages');
+  });
+
   it.each([false, true])(
     'replays reasoning for the corrected call on the next native turn (stream=%s)',
     async (stream) => {
@@ -1606,6 +1637,10 @@ describe('provider and configuration contracts', () => {
       ).toBe(true);
     expect(getProviderHeaders('anthropic', '')['anthropic-version']).toBe('2023-06-01');
     expect(getProviderHeaders('openrouter', 'key').Authorization).toBe('Bearer key');
+    expect(getProvider('agentrouter')).toMatchObject({ apiFormat: 'responses' });
+    expect(
+      getProviderHeaders('agentrouter', 'key', 'responses', 'https://agentrouter.org/v1/responses')['User-Agent'],
+    ).toMatch(/^opencode\//);
     expect(() => getProviderHeaders('openai', 'DECRYPTION_FAILED_STORAGE_UNAVAILABLE')).toThrow(/decrypt/);
   });
 
@@ -1626,6 +1661,9 @@ describe('provider and configuration contracts', () => {
     expect(getProviderUrl('http://localhost/v1?key=test', 'model', false, getTranslator('openai'))).toBe(
       'http://localhost/v1/chat/completions?key=test',
     );
+    expect(getProviderUrl('http://localhost/v1/chat/completions', 'model', true, getTranslator('agentrouter'))).toBe(
+      'http://localhost/v1/responses',
+    );
   });
 
   it('maps reasoning and thinking controls into the selected protocol and protects conversation fields', () => {
@@ -1635,6 +1673,9 @@ describe('provider and configuration contracts', () => {
       reasoning_effort: 'high',
       stream: true,
     });
+    expect(
+      applyRequestOptions({ max_output_tokens: 4000 }, { ...base, provider: 'agentrouter' }, 'responses', true),
+    ).toMatchObject({ max_output_tokens: 8192, reasoning: { effort: 'high' }, stream: true });
     expect(applyRequestOptions({ max_tokens: 4000, temperature: 0.5 }, base, 'anthropic', false)).toEqual({
       max_tokens: 8192,
       stream: false,

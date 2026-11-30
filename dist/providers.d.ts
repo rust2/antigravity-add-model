@@ -1,5 +1,5 @@
 /** Shared provider presets. Existing saved models retain their historical wire format. */
-export type ApiFormat = 'openai' | 'anthropic' | 'google';
+export type ApiFormat = 'openai' | 'responses' | 'anthropic' | 'google';
 export interface ProviderPreset {
     id: string;
     label: string;
@@ -10,9 +10,12 @@ export interface ProviderPreset {
 export declare const PROVIDERS: readonly ProviderPreset[];
 export declare function getProvider(id: string): ProviderPreset | undefined;
 export declare const OPENCODE_USER_AGENT = "antigravity-add-model/2.0.1";
+export declare const AGENTROUTER_USER_AGENT = "opencode/1.19.6";
 export declare function isOpencodeProvider(provider?: string): boolean;
 /** Explicit providers may use a gateway; automatic detection requires the exact official origin. */
 export declare function isOpencodeEndpoint(apiUrl: string, provider?: string): boolean;
+/** Explicit presets may use a relay; automatic detection is limited to the public AgentRouter origin. */
+export declare function isAgentRouterEndpoint(apiUrl: string, provider?: string): boolean;
 /** Classify access failures without exposing echoed credentials or provider response text. */
 export declare function describeOpencodeAccessError(status: number, body?: string): string;
 /** Explicit presets can use a proxy origin; only the official HTTPS origin is auto-detected. */

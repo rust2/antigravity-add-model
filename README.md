@@ -50,7 +50,7 @@ Add external API providers and local models alongside Antigravity's built-in mod
 | Capability | Included |
 | --- | --- |
 | **Manage models** | Provider groups, search, edit, duplicate, enable/disable, model discovery, and keyboard search in the standalone model dropdown. |
-| **Connect your providers** | OpenAI, Anthropic, Gemini, OpenRouter, [Cloudflare Workers AI](docs/providers.md#cloudflare-workers-ai), and other compatible APIs; local services such as Ollama, LM Studio, and vLLM. |
+| **Connect your providers** | OpenAI, Anthropic, Gemini, OpenRouter, [AgentRouter Responses](docs/providers.md#agentrouter-responses-models), [Cloudflare Workers AI](docs/providers.md#cloudflare-workers-ai), and other compatible APIs; local services such as Ollama, LM Studio, and vLLM. |
 | **Tune requests** | Protocol selection, reasoning settings, context/output limits, custom headers, timeouts, retries, fallbacks, and circuit breakers. |
 | **Choose subagent models** | Clients with `invoke_subagent` support custom child models with isolated routing. Antigravity IDE can delegate independent text tasks through the [custom-model MCP tools](docs/ide.md#delegate-to-custom-models-with-mcp). |
 | **Use Google account pools** | [Antigravity account sign-in](docs/configuration.md#google-cloud-code-account-pools), collapsible account cards, enable/disable, label editing, removal, and Preferred/Automatic controls. Each pool retains its own project, credentials and visible quotas; plan badges use provider-reported tiers only. The native fallback switch uses an exact-model Cloud Code pool, with no public Gemini API fallback. [Account controls](docs/configuration.md#quota-panel-and-preferred-accounts). |
@@ -212,7 +212,7 @@ for one account. See [setup, permissions and verification limits](docs/workers-a
 
 | Connection | Examples available in the preset catalog |
 | --- | --- |
-| Multi-model services | OpenRouter, Together AI, Hugging Face Inference Providers, Fireworks AI, SiliconFlow, Novita AI |
+| Multi-model services | OpenRouter, AgentRouter Responses, Together AI, Hugging Face Inference Providers, Fireworks AI, SiliconFlow, Novita AI |
 | Direct hosted APIs | OpenAI, Anthropic, Google Gemini, DeepSeek, Groq, Mistral, xAI, Cerebras, SambaNova, Alibaba Cloud Model Studio, NVIDIA NIM |
 | Local servers | Ollama, LM Studio, llama.cpp, vLLM, LocalAI, TabbyAPI, Text Generation WebUI |
 | Other endpoints | LiteLLM, compatible custom endpoints, or an authenticated model gateway |

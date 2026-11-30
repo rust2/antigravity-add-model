@@ -470,6 +470,8 @@ function createModelManager(directory, codec, openExternal, overrides = {}) {
         }
         else if (model.apiKey && (!workersAi || model.apiKey !== 'none'))
             headers.Authorization = `Bearer ${model.apiKey}`;
+        if ((0, providers_1.isAgentRouterEndpoint)(model.apiUrl, model.provider))
+            headers['User-Agent'] = providers_1.AGENTROUTER_USER_AGENT;
         for (const [key, value] of Object.entries(model.customHeaders || {})) {
             if (/^(host|content-length|connection|transfer-encoding)$/i.test(key))
                 throw new Error('Reserved HTTP header');

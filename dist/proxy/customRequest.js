@@ -358,7 +358,9 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                                 (model.contextWindow ? Math.min(4000, Math.max(1, Math.floor(model.contextWindow / 4))) : 0));
                         // The IDE can omit thought parts when replaying completed tool calls.
                         // Recover only this conversation/provider's matching turn before budgeting.
-                        const history = format === 'openai' ? reasoningReplay_1.reasoningReplayCache.restore(originalBody, model) : originalBody;
+                        const history = format === 'openai' || format === 'responses'
+                            ? reasoningReplay_1.reasoningReplayCache.restore(originalBody, model)
+                            : originalBody;
                         // Each attempt uses its own model's prompt, so a fallback never inherits the
                         // primary's. Added before trimming so the context budget counts it.
                         const prompted = (0, requestOptions_1.appendModelSystemPrompt)(history, model.systemPrompt);
@@ -482,7 +484,7 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                                     throw new UpstreamError('Upstream sent malformed SSE JSON.');
                                 }
                             }
-                            if (chunk.error || chunk.type === 'error')
+                            if (chunk.error || chunk.type === 'error' || chunk.type === 'response.failed')
                                 throw new UpstreamError('Upstream reported a stream error.');
                             if (cloudCode && chunk.response)
                                 chunk = chunk.response;
@@ -496,9 +498,14 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                                 chunk.delta?.text ||
                                 chunk.delta?.thinking ||
                                 chunk.delta?.partial_json ||
+                                (chunk.type === 'response.output_text.delta' && chunk.delta) ||
+                                (chunk.type === 'response.reasoning_summary_text.delta' && chunk.delta) ||
+                                (chunk.type === 'response.output_item.done' && chunk.item?.type === 'function_call') ||
                                 chunk.candidates?.[0]?.content?.parts?.length)
                                 upstreamOutput = true;
                             if (chunk.type === 'message_stop' ||
+                                chunk.type === 'response.completed' ||
+                                chunk.type === 'response.incomplete' ||
                                 chunk.choices?.[0]?.finish_reason ||
                                 chunk.candidates?.[0]?.finishReason)
                                 terminal = true;
@@ -517,9 +524,11 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                                 for (const args of completed.values())
                                     validateToolArguments(args);
                             }
+                            if (chunk.type === 'response.output_item.done' && chunk.item?.type === 'function_call')
+                                validateToolArguments(chunk.item.arguments);
                             const mapped = registry.translateStreamChunk(model.provider, chunk, stateKey, format, stateKey, toolSchemas, artifactContext);
                             if (mapped) {
-                                if (format === 'openai')
+                                if (format === 'openai' || format === 'responses')
                                     observeCandidate(mapped);
                                 if (mapped.content?.parts?.length)
                                     emitted = true;
@@ -584,6 +593,7 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                             parsed = parsed.response;
                         diagnostic.observe(parsed, format);
                         if ((format === 'openai' && !parsed.choices?.[0]?.message) ||
+                            (format === 'responses' && !Array.isArray(parsed.output)) ||
                             (format === 'anthropic' && !Array.isArray(parsed.content)))
                             throw new UpstreamError('Upstream returned an invalid completion.');
                         if (parsed.choices?.[0]?.message?.tool_calls?.length) {
@@ -591,11 +601,16 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                             for (const tool of parsed.choices[0].message.tool_calls)
                                 validateToolArguments(tool.function?.arguments);
                         }
+                        if (format === 'responses') {
+                            for (const item of parsed.output || [])
+                                if (item?.type === 'function_call')
+                                    validateToolArguments(item.arguments);
+                        }
                         // Some compatible endpoints return a complete JSON response even when stream=true.
                         const mapped = registry.translateResponse(model.provider, parsed, stateKey, format, toolSchemas, artifactContext);
                         if (!mapped?.candidates?.length)
                             throw new UpstreamError('Upstream returned no candidates.');
-                        if (format === 'openai')
+                        if (format === 'openai' || format === 'responses')
                             for (const candidate of mapped.candidates)
                                 observeCandidate(candidate);
                         if (kind === 'generation-test' &&
@@ -623,7 +638,7 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                     }
                     // Do not retain partial, failed, cancelled, or retried output. This cache
                     // outlives the per-attempt translator state, but never the proxy service.
-                    if (format === 'openai' && !replayOverflow && !signal.aborted)
+                    if ((format === 'openai' || format === 'responses') && !replayOverflow && !signal.aborted)
                         reasoningReplay_1.reasoningReplayCache.record(originalBody, model, [
                             { text: replayReasoning, thought: true },
                             ...replayCalls,

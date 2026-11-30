@@ -2,10 +2,11 @@
 
 Release history preserved from the project README. Historical entries describe the behavior of their release; see [compatibility and recovery](docs/compatibility.md) for current installation guidance.
 
-### Unreleased — Duplicate model names and inherited subagent models
+### Unreleased — AgentRouter Responses support
 
-- A model name that appears more than once in `custom_models.json` no longer gets a second native picker identity. Only the first entry is active, and the model list says so for the others. A blank display name falls back to the provider model ID, then to the short model name (#76).
-- An inherited subagent whose request arrives on a different custom model keeps that model instead of being switched back to the parent's model. This lets separate Orchestrator and Executor endpoints work; an explicit subagent model still takes precedence (#77).
+- Add an AgentRouter desktop/IDE preset using OpenAI Responses for the provider's Responses-only GPT routes. Translate text, reasoning, images, function calls, tool results, streaming events and usage into the proxy's native Gemini surface.
+- Identify requests with the current documented OpenCode client User-Agent required by AgentRouter's public developer endpoint. Preserve custom-header overrides and keep provider admission, prompt filtering, model access and quota decisions upstream.
+- Verify the real endpoint on 2026-11-25: unauthenticated-client HTTP 401 without the client identity, authenticated model discovery with it, explicit Chat Completions rejection for both listed models, and successful /v1/responses generation.
 
 ### Unreleased — IDE 2.7.0
 

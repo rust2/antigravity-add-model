@@ -1,9 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.OPENCODE_USER_AGENT = exports.PROVIDERS = void 0;
+exports.AGENTROUTER_USER_AGENT = exports.OPENCODE_USER_AGENT = exports.PROVIDERS = void 0;
 exports.getProvider = getProvider;
 exports.isOpencodeProvider = isOpencodeProvider;
 exports.isOpencodeEndpoint = isOpencodeEndpoint;
+exports.isAgentRouterEndpoint = isAgentRouterEndpoint;
 exports.describeOpencodeAccessError = describeOpencodeAccessError;
 exports.workersAiAccountPath = workersAiAccountPath;
 exports.resolveApiFormat = resolveApiFormat;
@@ -13,6 +14,7 @@ exports.PROVIDERS = [
     preset('anthropic', 'Anthropic', 'https://api.anthropic.com/v1/messages', 'anthropic'),
     preset('google', 'Google Gemini', 'https://generativelanguage.googleapis.com/v1beta', 'google'),
     preset('google-cloudcode', 'Google Cloud Code account pool', 'https://daily-cloudcode-pa.googleapis.com', 'google', false),
+    preset('agentrouter', 'AgentRouter', 'https://agentrouter.org/v1/responses', 'responses'),
     preset('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1/chat/completions'),
     preset('workers-ai', 'Cloudflare Workers AI', 'https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1/chat/completions'),
     preset('together', 'Together AI', 'https://api.together.ai/v1/chat/completions'),
@@ -53,6 +55,10 @@ function getProvider(id) {
 // OpenCode documents free chat requests without Authorization and asks external
 // coding agents to identify themselves, rather than impersonating its own CLI.
 exports.OPENCODE_USER_AGENT = 'antigravity-add-model/2.0.1';
+// AgentRouter's public developer service admits documented coding clients by
+// their client User-Agent. This is the current OpenCode fingerprint; users can
+// override it through customHeaders if AgentRouter changes its admission rule.
+exports.AGENTROUTER_USER_AGENT = 'opencode/1.19.6';
 function isOpencodeProvider(provider) {
     return ['opencode', 'zen', 'opencode-go'].includes(provider || '');
 }
@@ -63,6 +69,18 @@ function isOpencodeEndpoint(apiUrl, provider) {
     try {
         const url = new URL(apiUrl);
         return url.origin === 'https://opencode.ai' && /^\/(?:inference|zen)(?:\/|$)/.test(url.pathname);
+    }
+    catch {
+        return false;
+    }
+}
+/** Explicit presets may use a relay; automatic detection is limited to the public AgentRouter origin. */
+function isAgentRouterEndpoint(apiUrl, provider) {
+    if (provider === 'agentrouter')
+        return true;
+    try {
+        const url = new URL(apiUrl);
+        return url.origin === 'https://agentrouter.org' && /^\/v1(?:\/|$)/.test(url.pathname);
     }
     catch {
         return false;
